@@ -101,6 +101,25 @@ This file records product and implementation decisions for the current app.
 - For chronological results `L W W ?`, show `W2?`: the known run is visible,
   but hidden newer results could extend or break it.
 
+## Playoff Seeding Algorithm
+
+- Calculate playoff seeds for the 2020-present NFL format only: four division
+  winners and three wild cards per conference, with seeds 1–7.
+- Apply the current NFL division and wild-card tiebreaking procedures, including
+  multi-team selection, repeated wild-card selection, and division winners'
+  cross-division seeding.
+- Use only revealed, final regular-season results. Return provisional seeds
+  while any regular-season game in the supplied schedule is unfinished or
+  unrevealed; callers must pass the full selected-season schedule.
+- Reseed after the Wild Card round: seed 1 hosts the lowest-seeded survivor, and
+  the other two survivors play at the higher seed.
+- The published game data has no touchdown totals. If a fully revealed season
+  remains tied after available tiebreakers, expose the unresolved net-touchdown
+  step and use a stable display order without claiming it is the official NFL
+  tiebreak result.
+- Historical playoff formats and tiebreaking procedures before 2020 are out of
+  scope for this algorithm.
+
 ## Schedule Records
 
 - Show each team's W-L record immediately before each game in the schedule and
