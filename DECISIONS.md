@@ -4,9 +4,10 @@ This file records product and implementation decisions for the current app.
 
 ## Product Structure
 
-- The app provides Schedule and Standings views for the selected season.
-- Only regular-season games are currently shown; postseason views are not
-  implemented.
+- The app provides Schedule, Standings, and Playoffs views for the selected
+  season.
+- Schedule and Standings use regular-season games; Playoffs uses postseason
+  games.
 - Standings are grouped by AFC/NFC conference and division.
 - The regular-season schedule renders every regular-season week.
 - The current week is expanded by default; all other weeks start collapsed as
@@ -119,6 +120,15 @@ This file records product and implementation decisions for the current app.
   tiebreak result.
 - Historical playoff formats and tiebreaking procedures before 2020 are out of
   scope for this algorithm.
+- The Playoffs view uses provisional seeds until every regular-season result is
+  final and revealed. In the mobile layout, AFC/NFC tabs switch conference
+  brackets; desktop shows both conferences side by side, with one shared Super
+  Bowl section below.
+- Do not show a later-round participant until the result that advances that team
+  has been revealed. Apply this dependency successively from Wild Card to
+  Divisional, Conference Championship, and Super Bowl.
+- Reuse the selected season's saved reveal IDs for postseason scores. Historical
+  seasons before 2020 show that playoff seeding is unsupported.
 
 ## Schedule Records
 
@@ -143,8 +153,9 @@ This file records product and implementation decisions for the current app.
   are in `README.md`.
 - Build the season picker from manifest entries with regular-season records,
   newest first. Default to the newest season and persist the selection.
-- Load only the selected season and filter its game CSV to regular-season
-  (`REG`) games. Derive standings rather than persisting them.
+- Load only the selected season. Use `REG` games for the Schedule and Standings
+  views and postseason game types for Playoffs. Derive standings and seeds
+  rather than persisting them.
 - Cache the manifest and season CSVs in IndexedDB; keep the season preference
   and revealed game IDs in separate `localStorage` keys.
 - Revalidate the manifest hourly and refresh CSVs when their digest changes.
@@ -163,4 +174,3 @@ This file records product and implementation decisions for the current app.
 ## Open Decisions
 
 - Whether team logo assets should eventually be mirrored locally.
-- Whether playoff data should be added to the production UI next.

@@ -1,7 +1,7 @@
 # NFL Spoiler-Free
 
-A dependency-free browser app for browsing NFL regular-season games without
-revealing results by default.
+A dependency-free browser app for browsing NFL schedules, standings, and playoff
+brackets without revealing results by default.
 
 ## Public Website
 
@@ -48,11 +48,14 @@ Each key in the manifest's `seasons` object identifies an available season; the
 app lists seasons with regular-season records and resolves each selected
 season's hash-versioned CSV path and SHA-256 digest from that entry. The
 published game snapshots retain the nflverse schema and include all game types;
-the app filters each snapshot to `REG` games. Team metadata may include
+the Schedule and Standings views use `REG` games, while Playoffs uses postseason
+games. Team metadata may include
 historical teams, so the app displays only teams participating in the selected
 season's regular-season schedule. The digest is used as a cache version identifier;
 the browser does not independently recompute it to verify downloaded CSV bytes.
-Postseason games are not currently shown.
+The Playoffs view supports the NFL format used from the 2020 season onward.
+Projected seeds use only revealed regular-season results. Later-round teams stay
+as placeholders until the games that determine them have been revealed.
 
 The data repository publishes snapshots generated from the public nflverse
 releases for

@@ -4,6 +4,7 @@ import { scheduleWeekTargets } from "./schedule-week.mjs";
 import { streakLabel } from "./standings-streak.mjs";
 import { teamScheduleByWeek } from "./team-schedule.mjs";
 import { sortDivisionStandings } from "./nfl-division-standings.mjs";
+import { buildPlayoffBracket } from "./nfl-playoff-bracket.mjs";
 
 const DATA = {
   season: 2025,
@@ -25,10 +26,13 @@ let dataCacheGeneration = 0;
 
 const state = {
   games: [],
+  postseasonGames: [],
   teams: new Map(),
   revealed: new Set(),
   expandedWeeks: new Set(),
-  view: window.location.hash === "#standings" ? "standings" : "schedule",
+  view: window.location.hash === "#playoffs"
+    ? "playoffs"
+    : window.location.hash === "#standings" ? "standings" : "schedule",
   conference: "AFC",
   currentWeek: null,
   focusWeek: null,
@@ -130,7 +134,8 @@ function normalizeTeams(rows, seasonTeams) {
 
 function normalizeGames(rows, season = DATA.season) {
   return rows
-    .filter((row) => Number(row.season) === season && row.game_type === "REG")
+    .filter((row) => Number(row.season) === season
+      && ["REG", "WC", "DIV", "CON", "SB"].includes(row.game_type))
     .map((row) => {
       const awayScore = numberOrNull(row.away_score);
       const homeScore = numberOrNull(row.home_score);
@@ -154,7 +159,9 @@ function normalizeGames(rows, season = DATA.season) {
 }
 
 function completedGameIds() {
-  return new Set(state.games.filter((game) => game.status === "final").map((game) => game.id));
+  return new Set([...state.games, ...state.postseasonGames]
+    .filter((game) => game.status === "final")
+    .map((game) => game.id));
 }
 
 function revealStorageKey(season = DATA.season) {
@@ -701,7 +708,8 @@ function renderTeamGames(abbreviation, focusGameId = null) {
 function scheduleView() {
   const weeks = [...new Set(state.games.map((game) => game.week))].sort((left, right) => left - right);
   const recordsByGame = recordsBeforeGames(state.games, state.revealed);
-  const completedGames = state.games.filter((game) => game.status === "final");
+  const completedGames = [...state.games, ...state.postseasonGames]
+    .filter((game) => game.status === "final");
   const unrevealedGames = completedGames.filter((game) => !state.revealed.has(game.id));
   const allRevealed = completedGames.length > 0 && unrevealedGames.length === 0;
   const currentWeekNote = state.currentWeek === null
@@ -970,13 +978,407 @@ function standingsView() {
   return section;
 }
 
+function playoffWhen(game) {
+  const presentation = gamePresentation(game);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(presentation.date)
+    ? new Date(`${presentation.date}T12:00:00Z`).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    })
+    : "";
+  return [
+    presentation.weekday || game.weekday?.slice(0, 3),
+    date,
+    presentation.time,
+  ].filter(Boolean).join(" · ");
+}
+
+function playoffTeamElement(seed, gameId = null, label = null, home = false) {
+  if (!seed) return null;
+  const team = teamFor(seed.team.abbreviation);
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = `team playoff-team${home ? " home" : ""}`;
+  element.dataset.teamAbbr = team.abbreviation;
+  if (gameId) element.dataset.gameId = gameId;
+  element.setAttribute("aria-label", `${team.name}, ${label || `seed ${seed.seed}`}. View regular-season games.`);
+  element.setAttribute("aria-haspopup", "dialog");
+  element.setAttribute("aria-controls", "team-dialog");
+  element.addEventListener("click", (event) => openTeamGames(team.abbreviation, event.currentTarget));
+
+  const name = document.createElement("span");
+  name.className = "team-name";
+  name.textContent = team.nickname;
+  const detail = document.createElement("span");
+  detail.className = "team-record";
+  detail.textContent = label || `#${seed.seed}`;
+  const copy = document.createElement("span");
+  copy.className = "team-copy";
+  copy.append(name, detail);
+  if (home) {
+    element.append(copy, logoElement(team));
+  } else {
+    element.append(logoElement(team), copy);
+  }
+  return element;
+}
+
+function playoffSlot(label, abbreviation, home = false) {
+  const slot = document.createElement("div");
+  slot.className = `playoff-slot${home ? " home" : ""}`;
+  const marker = document.createElement("span");
+  marker.className = "slot-mark";
+  marker.textContent = abbreviation;
+  const text = document.createElement("span");
+  text.textContent = label;
+  slot.append(...(home ? [text, marker] : [marker, text]));
+  return slot;
+}
+
+function playoffDisplayedScore(game, leftTeam, rightTeam) {
+  const scoreFor = (abbreviation) => (
+    game.awayTeam === abbreviation
+      ? game.awayScore
+      : game.homeTeam === abbreviation ? game.homeScore : null
+  );
+  const leftScore = scoreFor(leftTeam.team.abbreviation);
+  const rightScore = scoreFor(rightTeam.team.abbreviation);
+  return Number.isFinite(leftScore) && Number.isFinite(rightScore)
+    ? `${leftScore} - ${rightScore}`
+    : "–";
+}
+
+function playoffScoreElement(game, leftTeam, rightTeam) {
+  const final = game?.status === "final"
+    && Number.isFinite(game.awayScore) && Number.isFinite(game.homeScore);
+  if (!final) {
+    const score = document.createElement("span");
+    score.className = "game-score is-scheduled";
+    score.textContent = "–";
+    return score;
+  }
+
+  const left = teamFor(leftTeam.team.abbreviation);
+  const right = teamFor(rightTeam.team.abbreviation);
+  const score = document.createElement("button");
+  score.className = "game-score";
+  score.type = "button";
+  score.dataset.gameId = game.id;
+  const revealed = state.revealed.has(game.id);
+  score.textContent = revealed ? playoffDisplayedScore(game, leftTeam, rightTeam) : "–";
+  score.setAttribute("aria-label", `${revealed ? "Hide" : "Reveal"} score for ${left.name} versus ${right.name}`);
+  score.addEventListener("click", () => {
+    if (state.revealed.has(game.id)) state.revealed.delete(game.id);
+    else state.revealed.add(game.id);
+    persistRevealedGames();
+    render();
+  });
+  return score;
+}
+
+function playoffGameElement({
+  game = null,
+  scheduleGame = game,
+  away = null,
+  home = null,
+  awayLabel = "Wild Card winner",
+  homeLabel = "Wild Card winner",
+  awaySeedLabel = null,
+  homeSeedLabel = null,
+}) {
+  const article = document.createElement("article");
+  article.className = `game-card playoff-game${away && home ? "" : " placeholder-game"}`;
+  const time = document.createElement("div");
+  time.className = "game-time";
+  const status = document.createElement("strong");
+  status.className = (game || scheduleGame)?.status === "final" ? "is-final" : "is-scheduled";
+  status.textContent = (game || scheduleGame)?.status === "final" ? "Final" : "Scheduled";
+  const date = document.createElement("span");
+  date.textContent = (game || scheduleGame) ? playoffWhen(game || scheduleGame) : "Time TBD";
+  time.append(status, date);
+
+  const matchup = document.createElement("div");
+  matchup.className = "matchup";
+  matchup.append(
+    away
+      ? playoffTeamElement(away, game?.id, awaySeedLabel, false)
+      : playoffSlot(awayLabel, "WC"),
+    game && away && home
+      ? playoffScoreElement(game, away, home)
+      : Object.assign(document.createElement("span"), {
+        className: "game-score is-scheduled",
+        textContent: "vs",
+        ariaHidden: "true",
+      }),
+    home
+      ? playoffTeamElement(home, game?.id, homeSeedLabel, true)
+      : playoffSlot(homeLabel, "WC", true),
+  );
+  article.append(time, matchup);
+  return article;
+}
+
+function playoffByeElement(seed) {
+  const team = teamFor(seed.team.abbreviation);
+  const bye = document.createElement("div");
+  bye.className = "playoff-bye";
+  bye.append(logoElement(team, "small"));
+  const copy = document.createElement("span");
+  copy.className = "playoff-bye-copy";
+  copy.append(document.createTextNode(team.name));
+  const detail = document.createElement("small");
+  detail.textContent = "#1 seed · bye";
+  copy.append(detail);
+  bye.append(copy);
+  return bye;
+}
+
+function playoffRoundElement(title, scheduleGames, fallbackDate, cards, note = "") {
+  const round = document.createElement("section");
+  round.className = "playoff-round";
+  const heading = document.createElement("div");
+  heading.className = "playoff-round-heading";
+  const titleElement = document.createElement("h2");
+  titleElement.textContent = title;
+  const dateElement = document.createElement("span");
+  dateElement.textContent = formatWeekDate(scheduleGames) || fallbackDate;
+  heading.append(titleElement, dateElement);
+  round.append(heading);
+
+  if (note) {
+    const noteElement = document.createElement("p");
+    noteElement.className = "playoff-note";
+    noteElement.textContent = note;
+    round.append(noteElement);
+  }
+
+  const games = document.createElement("div");
+  games.className = "playoff-games";
+  cards.forEach((card) => games.append(card));
+  round.append(games);
+  return round;
+}
+
+function playoffConferencePanel(conferenceBracket) {
+  const { conference, topSeed, wildCard, divisional, championship } = conferenceBracket;
+  const panel = document.createElement("section");
+  panel.className = `playoff-conference-panel${conference === state.conference ? " is-active" : ""}`;
+  panel.id = `${conference.toLowerCase()}-playoff-panel`;
+  panel.setAttribute("role", "tabpanel");
+  panel.setAttribute("aria-labelledby", `${conference.toLowerCase()}-playoff-tab`);
+
+  const heading = document.createElement("header");
+  heading.className = "playoff-conference-heading";
+  const name = document.createElement("h2");
+  name.textContent = conference;
+  const subtitle = document.createElement("p");
+  subtitle.textContent = "Conference bracket";
+  heading.append(name, subtitle);
+  panel.append(heading);
+
+  const wildCardCards = [playoffByeElement(topSeed), ...wildCard.matchups.map((matchup) => (
+    playoffGameElement({
+      game: matchup.game,
+      away: matchup.away,
+      home: matchup.home,
+      awaySeedLabel: `#${matchup.away.seed}`,
+      homeSeedLabel: `#${matchup.home.seed}`,
+    })
+  ))];
+  panel.append(playoffRoundElement(
+    "Wild Card",
+    wildCard.scheduleGames,
+    "Upcoming",
+    wildCardCards,
+  ));
+
+  const divisionalCards = divisional.matchups
+    ? divisional.matchups.map((matchup) => playoffGameElement({
+      game: matchup.game,
+      away: matchup.away,
+      home: matchup.home,
+      awaySeedLabel: `#${matchup.away.seed}`,
+      homeSeedLabel: `#${matchup.home.seed}`,
+    }))
+    : [
+      playoffGameElement({
+        scheduleGame: divisional.scheduleGames[0],
+        away: topSeed,
+        awaySeedLabel: "#1",
+        homeLabel: "Lowest remaining seed",
+      }),
+      playoffGameElement({
+        scheduleGame: divisional.scheduleGames[1],
+        awayLabel: "Wild Card winner",
+        homeLabel: "Wild Card winner",
+      }),
+    ];
+  const divisionalNote = divisional.matchups
+    ? "Reseeded after the Wild Card round: the #1 seed hosts the lowest-seeded survivor."
+    : "Pairings are set after Wild Card results are revealed. The #1 seed hosts the lowest-seeded survivor.";
+  panel.append(playoffRoundElement(
+    "Divisional",
+    divisional.scheduleGames,
+    "After Wild Card",
+    divisionalCards,
+    divisionalNote,
+  ));
+
+  const championshipCard = championship.matchup
+    ? playoffGameElement({
+      game: championship.matchup.game,
+      away: championship.matchup.away,
+      home: championship.matchup.home,
+      awaySeedLabel: `#${championship.matchup.away.seed}`,
+      homeSeedLabel: `#${championship.matchup.home.seed}`,
+    })
+    : playoffGameElement({
+      scheduleGame: championship.scheduleGames[0],
+      awayLabel: "Divisional winner",
+      homeLabel: "Divisional winner",
+    });
+  panel.append(playoffRoundElement(
+    "Conference Championship",
+    championship.scheduleGames,
+    "After Divisional",
+    [championshipCard],
+  ));
+  return panel;
+}
+
+function playoffUnresolvedTiesElement(unresolvedTies) {
+  if (unresolvedTies.length === 0) return null;
+  const details = document.createElement("details");
+  details.className = "playoff-unresolved";
+  const summary = document.createElement("summary");
+  summary.textContent = `${unresolvedTies.length} unresolved playoff tiebreaker${unresolvedTies.length === 1 ? "" : "s"}`;
+  const list = document.createElement("ul");
+  unresolvedTies.forEach((tie) => {
+    const names = tie.teams.map((abbreviation) => teamFor(abbreviation).nickname).join(", ");
+    const positions = tie.positionStart === tie.positionEnd
+      ? `seed ${tie.positionStart}`
+      : `seeds ${tie.positionStart}–${tie.positionEnd}`;
+    const item = document.createElement("li");
+    item.textContent = `${tie.conference} ${positions}: ${names}. ${tie.reason}; stable display order is not an official tiebreak result.`;
+    list.append(item);
+  });
+  details.append(summary, list);
+  return details;
+}
+
+function playoffSuperBowlElement(bracket) {
+  const superBowl = bracket.superBowl;
+  const scheduledGame = superBowl.game || superBowl.scheduleGames[0] || null;
+  const card = playoffGameElement({
+    game: superBowl.game,
+    scheduleGame: scheduledGame,
+    away: superBowl.matchup.away,
+    home: superBowl.matchup.home,
+    awayLabel: "AFC champion",
+    homeLabel: "NFC champion",
+    awaySeedLabel: "AFC champion",
+    homeSeedLabel: "NFC champion",
+  });
+  const section = playoffRoundElement(
+    "Super Bowl",
+    superBowl.scheduleGames,
+    "TBD",
+    [card],
+  );
+  section.classList.add("super-bowl-section");
+  section.setAttribute("aria-label", "Super Bowl");
+  return section;
+}
+
+function playoffsView() {
+  const section = document.createElement("section");
+  section.className = "page-section";
+  section.innerHTML = `
+    <div class="page-heading playoffs-heading">
+      <div>
+        <p class="eyebrow">${DATA.season} postseason</p>
+        <h1>Playoffs</h1>
+        <p class="intro">Scores are hidden by default. Reveal a result to show who advances.</p>
+        <p class="data-note playoff-seeding-note"></p>
+      </div>
+    </div>
+  `;
+
+  if (DATA.season < 2020) {
+    const note = document.createElement("p");
+    note.className = "view-note";
+    note.textContent = "Playoff seeding is supported for the 2020 format onward. Choose a 2020 or later season to view this bracket.";
+    section.append(note);
+    return section;
+  }
+
+  let bracket;
+  try {
+    bracket = buildPlayoffBracket({
+      season: DATA.season,
+      teams: [...state.teams.values()],
+      regularSeasonGames: state.games,
+      postseasonGames: state.postseasonGames,
+      revealedGameIds: state.revealed,
+    });
+  } catch (playoffError) {
+    const note = document.createElement("p");
+    note.className = "error-state";
+    note.textContent = `Unable to calculate playoff seeds. ${playoffError.message}`;
+    section.append(note);
+    return section;
+  }
+
+  section.querySelector(".playoff-seeding-note").textContent = bracket.provisional
+    ? "Projected seeds use revealed regular-season results only. Reveal more results to update the bracket."
+    : bracket.unresolvedTies.length
+      ? "Regular-season results are revealed; see the unresolved tiebreaker note below."
+      : "Regular-season seeding is final based on revealed results.";
+
+  const conferenceTabs = document.createElement("div");
+  conferenceTabs.className = "conference-tabs playoff-conference-tabs";
+  conferenceTabs.setAttribute("role", "tablist");
+  conferenceTabs.setAttribute("aria-label", "Playoff conference");
+  ["AFC", "NFC"].forEach((conference) => {
+    const button = document.createElement("button");
+    button.className = "conference-tab";
+    button.type = "button";
+    button.id = `${conference.toLowerCase()}-playoff-tab`;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(state.conference === conference));
+    button.setAttribute("aria-controls", `${conference.toLowerCase()}-playoff-panel`);
+    button.textContent = conference;
+    button.addEventListener("click", () => {
+      state.conference = conference;
+      render();
+    });
+    conferenceTabs.append(button);
+  });
+  section.append(conferenceTabs);
+
+  const grid = document.createElement("div");
+  grid.className = "playoff-brackets";
+  ["AFC", "NFC"].forEach((conference) => {
+    grid.append(playoffConferencePanel(bracket.conferences[conference]));
+  });
+  section.append(grid, playoffSuperBowlElement(bracket));
+
+  const unresolved = playoffUnresolvedTiesElement(bracket.unresolvedTies);
+  if (unresolved) section.append(unresolved);
+  return section;
+}
+
 function render({ scrollToCurrentWeek = false } = {}) {
   document.querySelectorAll(".view-tab").forEach((tab) => {
     const active = tab.dataset.view === state.view;
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", String(active));
   });
-  content.replaceChildren(state.view === "schedule" ? scheduleView() : standingsView());
+  const view = state.view === "schedule"
+    ? scheduleView()
+    : state.view === "standings" ? standingsView() : playoffsView();
+  content.replaceChildren(view);
   content.hidden = false;
   if (scrollToCurrentWeek && state.view === "schedule") {
     window.requestAnimationFrame(() => {
@@ -1288,9 +1690,10 @@ async function refreshSeasonSnapshot(
 }
 
 function applySeasonSnapshot(snapshot, season = Number(snapshot.season) || DATA.season) {
-  const { games, teams } = normalizeSeasonSnapshot(snapshot, season);
+  const { games, postseasonGames, teams } = normalizeSeasonSnapshot(snapshot, season);
 
   state.games = games;
+  state.postseasonGames = postseasonGames;
   state.teams = teams;
   restoreRevealedGames();
   const weekTargets = scheduleWeekTargets(state.games);
@@ -1300,17 +1703,19 @@ function applySeasonSnapshot(snapshot, season = Number(snapshot.season) || DATA.
 }
 
 function normalizeSeasonSnapshot(snapshot, season = Number(snapshot.season) || DATA.season) {
-  const games = normalizeGames(parseCsv(snapshot.gamesCsv), season);
+  const allGames = normalizeGames(parseCsv(snapshot.gamesCsv), season);
+  const games = allGames.filter((game) => game.gameType === "REG");
+  const postseasonGames = allGames.filter((game) => game.gameType !== "REG");
   const seasonTeams = new Set(games.flatMap((game) => [game.awayTeam, game.homeTeam]));
   const teams = normalizeTeams(parseCsv(snapshot.teamsCsv), seasonTeams);
   if (games.length === 0 || teams.size === 0) throw new Error("NFL data was empty");
-  return { games, teams };
+  return { games, postseasonGames, teams };
 }
 
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     state.view = tab.dataset.view;
-    window.history.replaceState(null, "", state.view === "standings" ? "#standings" : "#schedule");
+    window.history.replaceState(null, "", `#${state.view}`);
     render({ scrollToCurrentWeek: state.view === "schedule" });
   });
 });
@@ -1323,6 +1728,7 @@ seasonSelect.addEventListener("change", () => {
   saveSelectedSeason(season);
   state.revealed.clear();
   state.games = [];
+  state.postseasonGames = [];
   state.teams.clear();
   state.currentWeek = null;
   state.focusWeek = null;
@@ -1350,7 +1756,10 @@ seasonSelect.addEventListener("change", () => {
 });
 
 window.addEventListener("hashchange", () => {
-  state.view = window.location.hash === "#standings" ? "standings" : "schedule";
+  const requestedView = window.location.hash.slice(1);
+  state.view = ["schedule", "standings", "playoffs"].includes(requestedView)
+    ? requestedView
+    : "schedule";
   if (state.games.length) render({ scrollToCurrentWeek: state.view === "schedule" });
 });
 

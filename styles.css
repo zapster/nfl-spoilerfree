@@ -474,3 +474,97 @@ button.game-score:focus-visible, .conference-tab:focus-visible, .view-tab:focus-
   .team-games-panel .team-logo { width: 34px; height: 34px; }
   .team-games-panel .team-bye-week { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
 }
+
+.playoffs-heading { margin-bottom: 20px; }
+.playoffs-heading .data-note { margin: 10px 0 0; }
+.playoff-brackets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.playoff-conference-panel { min-width: 0; }
+.playoff-conference-panel:not(.is-active) { display: none; }
+.playoff-conference-heading { margin: 0 0 12px; }
+.playoff-conference-heading h2 { font-size: 21px; }
+.playoff-conference-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.playoff-round { overflow: hidden; margin-bottom: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.playoff-round-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+.playoff-round-heading h2 { margin: 0; font-size: 15px; }
+.playoff-round-heading > span { color: var(--muted); font-size: 10px; font-weight: 750; text-align: right; }
+.playoff-games { display: grid; gap: 0; }
+.playoff-game.game-card { min-height: 0; margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid #efede7; border-radius: 0; box-shadow: none; }
+.playoff-game:last-child { border-bottom: 0 !important; }
+.playoff-game .game-time { font-size: 10px; line-height: 1.5; }
+.playoff-game .game-time strong { font-size: 10px; }
+.playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); gap: 6px; }
+.playoff-game .team { gap: 6px; font-size: 13px; }
+.playoff-game .team-logo { width: 38px; height: 38px; }
+.playoff-game .team-copy { gap: 4px; }
+.playoff-game .team-name { display: block; font-size: 12px; }
+.playoff-game .team-record { font-size: 9px; }
+.playoff-game .game-score { min-width: 58px; font-size: 14px; }
+.playoff-game button.game-score { border: 1px solid var(--line); background: #faf9f5; cursor: pointer; }
+.playoff-game button.game-score:hover { background: #f0ede5; }
+.playoff-game button.game-score:focus-visible { outline: 3px solid rgba(228, 87, 61, .35); outline-offset: 2px; }
+.playoff-bye { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: var(--ink); background: #f8f6f0; border-bottom: 1px solid #efede7; font-size: 12px; font-weight: 750; }
+.playoff-bye .team-logo { width: 34px; height: 34px; }
+.playoff-bye-copy { display: grid; gap: 2px; }
+.playoff-bye-copy small { color: var(--muted); font-size: 10px; font-weight: 700; }
+.playoff-note { margin: 0; padding: 9px 14px; color: var(--muted); background: #faf9f5; border-bottom: 1px solid #efede7; font-size: 10px; line-height: 1.45; }
+.playoff-slot { display: flex; align-items: center; min-width: 0; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 750; line-height: 1.25; }
+.playoff-slot.home { justify-content: flex-end; text-align: right; }
+.slot-mark { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; color: var(--muted); background: #f0ede5; border-radius: 8px 8px 8px 3px; font-size: 10px; font-weight: 900; }
+.placeholder-game .matchup { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); }
+.placeholder-game .game-score { min-width: 48px; color: var(--muted); font-size: 10px; }
+.super-bowl-section { margin-top: 4px; }
+.super-bowl-section .playoff-round-heading { justify-content: center; padding-top: 18px; }
+.super-bowl-section .playoff-games { max-width: 720px; margin: 0 auto; }
+.super-bowl-section .playoff-game.game-card { grid-template-columns: 116px minmax(0, 1fr); padding: 14px 20px; }
+.super-bowl-section .playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); gap: 14px; }
+.super-bowl-section .playoff-game .team { font-size: 15px; }
+.super-bowl-section .playoff-game .team-logo { width: 46px; height: 46px; }
+.super-bowl-section .playoff-game .team-name { font-size: 13px; }
+.super-bowl-section .playoff-game .game-score { min-width: 68px; }
+.playoff-conference-tabs { display: none; }
+.playoff-unresolved { margin-top: 18px; padding: 12px 14px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 12px; }
+.playoff-unresolved summary { color: var(--ink); cursor: pointer; font-weight: 800; }
+.playoff-unresolved ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.5; }
+
+@media (min-width: 701px) {
+  .playoff-conference-panel:not(.is-active) { display: block; }
+}
+
+@media (max-width: 700px) {
+  .playoff-brackets { grid-template-columns: 1fr; }
+  .playoff-conference-tabs { display: flex; width: 100%; margin: 0 0 16px; }
+  .playoff-conference-tabs .conference-tab { flex: 1; }
+  .playoff-conference-panel:not(.is-active) { display: none; }
+  .playoff-conference-heading { display: none; }
+  .playoff-game.game-card { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; padding: 9px 8px; }
+  .playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 3px; }
+  .playoff-game .team { justify-content: center; gap: 4px; font-size: 12px; }
+  .playoff-game .team.home { justify-content: center; }
+  .playoff-game .team-logo { width: 34px; height: 34px; }
+  .playoff-game .team-name { display: block; font-size: 11px; }
+  .playoff-game .team-record { font-size: 9px; }
+  .playoff-game .game-score { min-width: 44px; font-size: 12px; }
+  .playoff-game .game-time { font-size: 9px; }
+  .playoff-game .game-time strong { font-size: 9px; }
+  .playoff-round-heading { padding: 13px 14px 10px; }
+  .super-bowl-section .playoff-round-heading { justify-content: space-between; }
+  .playoff-slot { gap: 4px; font-size: 10px; }
+  .slot-mark { width: 28px; height: 28px; font-size: 9px; }
+  .placeholder-game .matchup { grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr); }
+  .placeholder-game .game-score { min-width: 38px; font-size: 9px; }
+  .super-bowl-section .playoff-game.game-card { grid-template-columns: 72px minmax(0, 1fr); padding: 10px 8px; }
+  .super-bowl-section .playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 3px; }
+  .super-bowl-section .playoff-game .team { font-size: 11px; }
+  .super-bowl-section .playoff-game .team-logo { width: 34px; height: 34px; }
+  .super-bowl-section .playoff-game .team-name { font-size: 10px; }
+  .super-bowl-section .playoff-game .game-score { min-width: 44px; }
+}
+
+@media (max-width: 360px) {
+  .playoff-game.game-card { grid-template-columns: 60px minmax(0, 1fr); gap: 5px; padding-right: 6px; padding-left: 6px; }
+  .playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr); gap: 2px; }
+  .playoff-game .team-logo { width: 30px; height: 30px; }
+  .playoff-game .team-name { font-size: 10px; }
+  .playoff-game .game-score { min-width: 38px; }
+  .super-bowl-section .playoff-game.game-card { grid-template-columns: 60px minmax(0, 1fr); }
+}
