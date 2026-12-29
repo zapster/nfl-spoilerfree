@@ -884,6 +884,22 @@ function winningPercentage(team) {
   return team.gamesPlayed ? (team.wins + 0.5 * team.ties) / team.gamesPlayed : 0;
 }
 
+function teamIdentityButton(team, displayName = team.nickname) {
+  const button = document.createElement("button");
+  button.className = "team-identity-button";
+  button.type = "button";
+  button.dataset.teamAbbr = team.abbreviation;
+  button.setAttribute("aria-label", `View ${team.name} regular-season games`);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "team-dialog");
+  button.addEventListener("click", (event) => openTeamGames(team.abbreviation, event.currentTarget));
+  const name = document.createElement("span");
+  name.className = "team-name";
+  name.textContent = displayName;
+  button.append(logoElement(team, "small"), name);
+  return button;
+}
+
 function teamStandingElement(team, index) {
   const row = document.createElement("tr");
   row.dataset.standingTeamAbbr = team.abbreviation;
@@ -896,20 +912,7 @@ function teamStandingElement(team, index) {
   const rank = document.createElement("span");
   rank.className = "rank";
   rank.textContent = String(index + 1);
-  const teamButton = document.createElement("button");
-  teamButton.className = "team-identity-button";
-  teamButton.type = "button";
-  teamButton.dataset.teamAbbr = team.abbreviation;
-  teamButton.setAttribute("aria-label", `View ${team.name} regular-season games`);
-  teamButton.setAttribute("aria-haspopup", "dialog");
-  teamButton.setAttribute("aria-controls", "team-dialog");
-  teamButton.addEventListener("click", (event) => openTeamGames(team.abbreviation, event.currentTarget));
-  teamButton.append(logoElement(team, "small"));
-  const name = document.createElement("span");
-  name.className = "team-name";
-  name.textContent = team.nickname;
-  teamButton.append(name);
-  identity.append(rank, teamButton);
+  identity.append(rank, teamIdentityButton(team));
   if (hasUnrevealedResults) {
     const marker = document.createElement("span");
     marker.className = "partial-mark";
@@ -1091,9 +1094,6 @@ function seedingView() {
       rank.className = "seeding-rank";
       rank.textContent = String(entry.rank);
       const team = teamFor(entry.team.abbreviation);
-      const name = document.createElement("span");
-      name.className = "seeding-name";
-      name.textContent = team.name;
       const record = standings.get(team.abbreviation);
       const recordCell = document.createElement("span");
       recordCell.className = "seeding-record";
@@ -1104,7 +1104,7 @@ function seedingView() {
       streak.className = "seeding-streak";
       streak.textContent = streakLabel(record.history);
       if (streak.textContent.includes("?")) streak.title = "Some completed results affecting this streak are hidden";
-      item.append(rank, logoElement(team, "small"), name, recordCell, streak);
+      item.append(rank, teamIdentityButton(team, team.name), recordCell, streak);
       list.append(item);
     });
     panel.append(conferenceHeading, columns, list);
