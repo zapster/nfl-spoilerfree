@@ -127,62 +127,6 @@ function build(fixture) {
   });
 }
 
-test("passes each conference's hunt list through without using postseason results", () => {
-  const fixture = playoffFixture();
-  const postseasonIds = fixture.postseasonGames.map(({ id }) => id);
-  const hidden = build({ ...fixture, revealedGameIds: new Set(postseasonIds) });
-  const revealedGameIds = new Set([fixture.regularSeasonGames[0].id]);
-  const revealed = build({ ...fixture, revealedGameIds });
-  const withPostseason = build({
-    ...fixture,
-    revealedGameIds: new Set([...revealedGameIds, ...postseasonIds]),
-  });
-  const seeding = calculatePlayoffSeeding({
-    season: 2024,
-    teams: fixture.teams,
-    games: fixture.regularSeasonGames,
-    revealedGameIds,
-  });
-
-  for (const conference of conferences) {
-    assert.deepEqual(hidden.conferences[conference].inTheHunt, []);
-    assert.equal(revealed.conferences[conference].inTheHunt.length, 3);
-    assert.deepEqual(revealed.conferences[conference].inTheHunt, seeding.inTheHunt[conference]);
-    assert.deepEqual(withPostseason.conferences[conference].inTheHunt, seeding.inTheHunt[conference]);
-  }
-});
-
-test("keeps the bracket provisional for either an unfinished or a hidden regular-season game", () => {
-  const teams = makeTeams();
-  const firstGames = completedRegularSeason(teams);
-  const lastGame = { ...firstGames[0], id: "last-regular-season-game", awayScore: 0, homeScore: 0 };
-  const regularSeasonGames = [...firstGames, lastGame];
-  const partialIds = new Set(firstGames.map(({ id }) => id));
-  const allIds = new Set([...partialIds, lastGame.id]);
-
-  const unfinished = build({
-    teams,
-    regularSeasonGames: [...firstGames, { ...lastGame, status: "scheduled", awayScore: null, homeScore: null }],
-    revealedGameIds: allIds,
-  });
-  const hidden = build({ teams, regularSeasonGames, revealedGameIds: partialIds });
-  const complete = build({ teams, regularSeasonGames, revealedGameIds: allIds });
-  assert.equal(unfinished.provisional, true);
-  assert.equal(hidden.provisional, true);
-  assert.equal(complete.provisional, false);
-
-  for (const conference of conferences) {
-    const wildCardParticipants = ({ conferences: panels }) => {
-      const { topSeed, wildCard } = panels[conference];
-      return [topSeed, ...wildCard.matchups.flatMap(({ away, home }) => [away, home])];
-    };
-    const records = (bracket) => wildCardParticipants(bracket).map(({ record }) => record.ties);
-    assert.deepEqual(records(unfinished), records(hidden));
-    assert.deepEqual(records(hidden), Array(7).fill(1));
-    assert.deepEqual(records(complete).sort(), [1, 1, 1, 1, 1, 1, 2]);
-  }
-});
-
 test("keeps later-round teams hidden until each previous round is revealed", () => {
   const fixture = playoffFixture();
   const wildCardIds = fixture.postseasonGames

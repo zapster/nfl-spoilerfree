@@ -475,6 +475,34 @@ button.game-score:focus-visible, .conference-tab:focus-visible, .view-tab:focus-
   .team-games-panel .team-bye-week { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
 }
 
+.seeding-heading { margin-bottom: 12px; }
+.seeding-conference-tabs { display: none; }
+.seeding-note { margin: 0 0 18px; }
+.seeding-conferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.seeding-conference { min-width: 0; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.seeding-conference h2 { margin: 0 0 8px; font-size: 17px; }
+.seeding-list { margin: 0; padding: 0; list-style: none; }
+.seeding-team, .seeding-columns { display: grid; grid-template-columns: 24px 26px minmax(0, 1fr) 42px 36px; align-items: center; gap: 6px; }
+.seeding-team { min-height: 38px; border-bottom: 1px solid #efede7; }
+.seeding-team:last-child { border-bottom: 0; }
+.seeding-team.is-seeded { background: #f1f4ec; }
+.seeding-columns { margin-bottom: 4px; color: var(--muted); font-size: 9px; font-weight: 750; }
+.seeding-columns span:nth-child(2) { grid-column: 2 / 4; }
+.seeding-columns span:nth-child(3), .seeding-columns span:nth-child(4) { text-align: center; }
+.seeding-rank { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 800; text-align: center; }
+.seeding-team .team-logo { width: 26px; height: 26px; }
+.seeding-name { color: var(--ink); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.seeding-record, .seeding-streak { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.seeding-legend { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+@media (max-width: 700px) {
+  .seeding-conferences { grid-template-columns: 1fr; gap: 12px; }
+  .seeding-conference-tabs { display: flex; width: 100%; margin-top: 14px; }
+  .seeding-conference-tabs .conference-tab { flex: 1; }
+  .seeding-conference:not(.is-active) { display: none; }
+  .seeding-team, .seeding-columns { grid-template-columns: 24px 26px minmax(0, 1fr) 48px 40px; }
+}
+
 .playoffs-heading { margin-bottom: 20px; }
 .playoffs-heading .data-note { margin: 10px 0 0; }
 .playoff-brackets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
@@ -497,7 +525,7 @@ button.game-score:focus-visible, .conference-tab:focus-visible, .view-tab:focus-
 .playoff-game .team-logo { width: 38px; height: 38px; }
 .playoff-game .team-copy { gap: 4px; }
 .playoff-game .team-name { display: block; font-size: 12px; }
-.playoff-game .team-record { font-size: 9px; white-space: normal; }
+.playoff-game .team-record { font-size: 9px; }
 .playoff-game .game-score { min-width: 58px; font-size: 14px; }
 .playoff-game button.game-score { border: 1px solid var(--line); background: #faf9f5; cursor: pointer; }
 .playoff-game button.game-score:hover { background: #f0ede5; }
@@ -507,18 +535,6 @@ button.game-score:focus-visible, .conference-tab:focus-visible, .view-tab:focus-
 .playoff-bye-copy { display: grid; gap: 2px; }
 .playoff-bye-copy small { color: var(--muted); font-size: 10px; font-weight: 700; }
 .playoff-note { margin: 0; padding: 9px 14px; color: var(--muted); background: #faf9f5; border-bottom: 1px solid #efede7; font-size: 10px; line-height: 1.45; }
-.playoff-hunt { margin: 0 0 14px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.playoff-hunt-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.playoff-hunt-heading h2 { margin: 0; font-size: 14px; }
-.playoff-hunt-heading span { color: var(--muted); font-size: 10px; font-weight: 700; text-align: right; }
-.playoff-hunt-list { display: grid; gap: 5px; margin: 10px 0 0; padding-left: 28px; }
-.playoff-hunt-list li::marker { color: var(--muted); font-size: 10px; font-weight: 800; }
-.playoff-hunt-team { display: flex; align-items: center; min-width: 0; gap: 8px; padding: 7px 9px; background: #faf9f5; border-radius: 9px; }
-.playoff-hunt-team .team-logo { width: 30px; height: 30px; flex: 0 0 auto; }
-.playoff-hunt-name { min-width: 0; flex: 1 1 auto; color: var(--ink); font-size: 11px; font-weight: 750; overflow-wrap: anywhere; }
-.playoff-hunt-record { margin-left: auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.playoff-hunt-note, .playoff-hunt-empty { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
-.playoff-hunt-empty { padding: 8px 0 0; }
 .playoff-slot { display: flex; align-items: center; min-width: 0; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 750; line-height: 1.25; }
 .playoff-slot.home { justify-content: flex-end; text-align: right; }
 .slot-mark { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; color: var(--muted); background: #f0ede5; border-radius: 8px 8px 8px 3px; font-size: 10px; font-weight: 900; }
@@ -548,7 +564,6 @@ button.game-score:focus-visible, .conference-tab:focus-visible, .view-tab:focus-
   .playoff-conference-tabs .conference-tab { flex: 1; }
   .playoff-conference-panel:not(.is-active) { display: none; }
   .playoff-conference-heading { display: none; }
-  .playoff-hunt-team { padding: 6px 8px; }
   .playoff-game.game-card { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; padding: 9px 8px; }
   .playoff-game .matchup { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 3px; }
   .playoff-game .team { justify-content: center; gap: 4px; font-size: 12px; }

@@ -183,7 +183,6 @@ export function buildPlayoffBracket({
         scheduleGames: championshipSchedule,
       },
       champion,
-      inTheHunt: seeding.inTheHunt[conference],
     }];
   }));
 

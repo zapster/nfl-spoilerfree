@@ -780,8 +780,8 @@ function validateTeams(teams) {
 }
 
 /**
- * Calculate the 2020-present NFL playoff seeds and the next three teams per
- * conference from regular-season games.
+ * Calculate the 2020-present NFL playoff seeds and full conference rankings
+ * from regular-season games.
  *
  * Only final games whose IDs are in revealedGameIds are used for records and
  * tiebreakers. Pass the full selected-season schedule so `provisional` can
@@ -804,7 +804,7 @@ export function calculatePlayoffSeeding({
 
   const context = createContext(teams, games, reveals);
   const seeds = [];
-  const inTheHunt = {};
+  const conferenceRankings = {};
   const unresolvedTies = [];
 
   CONFERENCES.forEach((conference) => {
@@ -858,11 +858,12 @@ export function calculatePlayoffSeeding({
     rankedWildCards.ranked.slice(0, 3).forEach((entry, index) => {
       seeds.push(outputSeed(entry, index + 5, "wild-card", !context.complete));
     });
-    inTheHunt[conference] = context.knownGames.length === 0
-      ? []
-      : rankedWildCards.ranked.slice(3, 6).map(({ team }) => ({
+
+    conferenceRankings[conference] = [...rankedDivisionWinners.ranked, ...rankedWildCards.ranked]
+      .map(({ team }, index) => ({
+        rank: index + 1,
+        seed: index < 7 ? index + 1 : null,
         team: teamForOutput(team),
-        record: { wins: team.wins, losses: team.losses, ties: team.ties },
       }));
   });
 
@@ -882,7 +883,7 @@ export function calculatePlayoffSeeding({
     seeds: seeds.sort((left, right) => (
       left.conference.localeCompare(right.conference) || left.seed - right.seed
     )),
-    inTheHunt,
+    conferenceRankings,
     unresolvedTies: finalizedUnresolvedTies,
   };
 }

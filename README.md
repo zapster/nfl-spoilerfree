@@ -1,7 +1,7 @@
 # NFL Spoiler-Free
 
-A dependency-free browser app for browsing NFL schedules, standings, and playoff
-brackets without revealing results by default.
+A dependency-free browser app for browsing NFL schedules, standings, playoff
+seeding, and brackets without revealing results by default.
 
 ## Public Website
 
@@ -53,13 +53,13 @@ games. Team metadata may include
 historical teams, so the app displays only teams participating in the selected
 season's regular-season schedule. The digest is used as a cache version identifier;
 the browser does not independently recompute it to verify downloaded CSV bytes.
-The Playoffs view supports the NFL format used from the 2020 season onward.
-Projected seeds and Wild Card records use only revealed regular-season results.
-Below each Wild Card round, **In the hunt** shows the next three teams outside
-the bracket using that same ranking, not which teams can still qualify. It
-disappears once every regular-season game is final and revealed. Later-round
-teams stay as placeholders until the games that determine them have been
-revealed.
+The Seeding and Playoffs views support the NFL format used from the 2020 season
+onward. Seeding lists all teams by conference, with playoff seeds 1–7 followed
+by the remaining teams in wild-card order. On mobile, use the AFC and NFC tabs
+to switch lists. The rankings, records, and streaks use only revealed
+regular-season results; `*` marks a partial record and `?` marks an uncertain
+streak. Later-round teams in Playoffs stay as placeholders until the games that
+determine them have been revealed.
 
 The data repository publishes snapshots generated from the public nflverse
 releases for
