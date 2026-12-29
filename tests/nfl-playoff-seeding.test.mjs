@@ -157,6 +157,64 @@ test("hidden final scores do not affect the provisional seeds or records", () =>
   assert.equal(teamSeed(first, "AE1").provisional, true);
 });
 
+test("continues the wild-card ranking for the three teams just outside the bracket", () => {
+  const games = [
+    game("east-leader", "AE2", "AE1", 10, 20),
+    game("west-leader", "AW4", "AW1", 10, 20),
+    game("east-west-tiebreaker", "AW2", "AE2", 10, 20),
+    game("west-win", "AW3", "AW2", 10, 20),
+    game("north-leader", "AN2", "AN1", 10, 20),
+    game("north-win-one", "NE1", "AN2", 10, 20),
+    game("north-win-two", "NE2", "AN2", 10, 20),
+    game("south-leader", "AS2", "AS1", 10, 20),
+    game("south-win-one", "NS1", "AS2", 10, 20),
+    game("south-win-two", "NS2", "AS2", 10, 20),
+    game("north-chaser-loss", "AN3", "AN1", 10, 20),
+    game("north-chaser-tie", "NN1", "AN3", 10, 10),
+    game("south-chaser-loss-one", "AS3", "AS1", 10, 20),
+    game("south-chaser-loss-two", "AS3", "AE1", 10, 20),
+    game("south-chaser-tie", "NS3", "AS3", 10, 10),
+  ];
+  const hidden = game("hidden-rematch", "AE2", "AW2", 10, 20);
+  const revealed = new Set(games.map(({ id }) => id));
+  const result = seededLeague([...games, hidden], revealed);
+
+  assert.equal(teamSeed(result, "AE2").seed, 7);
+  assert.deepEqual(result.inTheHunt.AFC.map(({ team, record }) => [team.abbreviation, record]), [
+    ["AW2", { wins: 1, losses: 1, ties: 0 }],
+    ["AN3", { wins: 0, losses: 1, ties: 1 }],
+    ["AS3", { wins: 0, losses: 2, ties: 1 }],
+  ]);
+  for (const conference of conferences) {
+    assert.equal(result.inTheHunt[conference].length, 3);
+    for (const { team } of result.inTheHunt[conference]) {
+      assert.equal(team.conference, conference);
+      assert.equal(teamSeed(result, team.abbreviation, conference), undefined);
+    }
+  }
+
+  const changedHidden = { ...hidden, awayScore: hidden.homeScore, homeScore: hidden.awayScore };
+  assert.deepEqual(seededLeague([...games, changedHidden], revealed).inTheHunt, result.inTheHunt);
+
+  revealed.add(hidden.id);
+  const updated = seededLeague([...games, hidden], revealed);
+  assert.equal(teamSeed(updated, "AW2").berth, "wild-card");
+  assert.equal(updated.inTheHunt.AFC[0].team.abbreviation, "AE2");
+  assert.deepEqual(updated.inTheHunt.AFC[0].record, { wins: 1, losses: 2, ties: 0 });
+});
+
+test("does not list teams in the hunt without a usable revealed regular-season result", () => {
+  const games = [
+    game("hidden-regular", "AE1", "AE2", 10, 20),
+    { ...game("unfinished", "AE3", "AE4", 10, 20), status: "scheduled" },
+    game("revealed-postseason", "AN1", "AN2", 10, 20, "WC"),
+  ];
+  assert.deepEqual(
+    seededLeague(games, new Set(["unfinished", "revealed-postseason"])).inTheHunt,
+    { AFC: [], NFC: [] },
+  );
+});
+
 test("counts a revealed tie as half a win and half a loss", () => {
   const result = seededLeague([game("revealed-tie", "AE1", "AE2", 17, 17)]);
   const tiedTeam = teamSeed(result, "AE1");

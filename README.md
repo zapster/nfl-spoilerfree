@@ -54,8 +54,12 @@ historical teams, so the app displays only teams participating in the selected
 season's regular-season schedule. The digest is used as a cache version identifier;
 the browser does not independently recompute it to verify downloaded CSV bytes.
 The Playoffs view supports the NFL format used from the 2020 season onward.
-Projected seeds use only revealed regular-season results. Later-round teams stay
-as placeholders until the games that determine them have been revealed.
+Projected seeds and Wild Card records use only revealed regular-season results.
+Below each Wild Card round, **In the hunt** shows the next three teams outside
+the bracket using that same ranking, not which teams can still qualify. It
+disappears once every regular-season game is final and revealed. Later-round
+teams stay as placeholders until the games that determine them have been
+revealed.
 
 The data repository publishes snapshots generated from the public nflverse
 releases for
