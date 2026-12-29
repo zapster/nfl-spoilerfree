@@ -1055,8 +1055,8 @@ function seedingView() {
   const note = document.createElement("p");
   note.className = "data-note seeding-note";
   note.textContent = seeding.provisional
-    ? "Projected order from revealed regular-season results. Shaded ranks 1–7 are in the projected bracket."
-    : "Shaded ranks 1–7 are playoff seeds; ranks 8–16 are outside the bracket.";
+    ? "Projected order from revealed results. Blue: division leaders (1–4). Green: wild cards (5–7)."
+    : "Blue: division winners (1–4). Green: wild cards (5–7).";
   section.append(note);
   if (seeding.unresolvedTies.length) {
     const tieNote = document.createElement("p");
@@ -1090,6 +1090,7 @@ function seedingView() {
     seeding.conferenceRankings[conference].forEach((entry) => {
       const item = document.createElement("li");
       item.className = `seeding-team${entry.seed !== null ? " is-seeded" : ""}`;
+      if (entry.rank <= 4) item.classList.add("is-division-leader");
       const rank = document.createElement("span");
       rank.className = "seeding-rank";
       rank.textContent = String(entry.rank);
