@@ -58,8 +58,11 @@ onward. Seeding lists all teams by conference, with playoff seeds 1–7 followed
 by the remaining teams in wild-card order. On mobile, use the AFC and NFC tabs
 to switch lists. The rankings, records, and streaks use only revealed
 regular-season results; `*` marks a partial record and `?` marks an uncertain
-streak. Later-round teams in Playoffs stay as placeholders until the games that
-determine them have been revealed.
+streak. Gray rows mark teams the app can conservatively rule out using
+best- and worst-case records. This check treats unrevealed games as unknown and
+doesn't consider tiebreakers or every possible scenario, so an unshaded team
+can still be eliminated. Later-round teams in Playoffs stay as placeholders
+until the games that determine them have been revealed.
 
 The data repository publishes snapshots generated from the public nflverse
 releases for

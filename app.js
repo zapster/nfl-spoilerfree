@@ -1053,11 +1053,11 @@ function seedingView() {
 
   copy.append(tabs);
   const note = document.createElement("p");
-  note.className = "data-note seeding-note";
+  note.className = "seeding-legend";
   note.textContent = seeding.provisional
     ? "Projected order from revealed results. Blue: division leaders (1–4). Green: wild cards (5–7)."
     : "Blue: division winners (1–4). Green: wild cards (5–7).";
-  section.append(note);
+  note.textContent += " Gray: ruled out by a conservative check. Unshaded teams aren’t necessarily still in contention.";
   if (seeding.unresolvedTies.length) {
     const tieNote = document.createElement("p");
     tieNote.className = "data-note seeding-note";
@@ -1105,17 +1105,23 @@ function seedingView() {
       streak.className = "seeding-streak";
       streak.textContent = streakLabel(record.history);
       if (streak.textContent.includes("?")) streak.title = "Some completed results affecting this streak are hidden";
-      item.append(rank, teamIdentityButton(team, team.name), recordCell, streak);
+      const teamButton = teamIdentityButton(team, team.name);
+      if (entry.ruledOut) {
+        const status = "Ruled out based on revealed results";
+        item.classList.add("is-ruled-out");
+        item.title = status;
+        teamButton.setAttribute("aria-description", status);
+      }
+      item.append(rank, teamButton, recordCell, streak);
       list.append(item);
     });
     panel.append(conferenceHeading, columns, list);
     conferences.append(panel);
   });
-  section.append(conferences);
   const legend = document.createElement("p");
   legend.className = "seeding-legend";
   legend.textContent = "* Partial record: some results remain hidden. ? Hidden results make the streak uncertain.";
-  section.append(legend);
+  section.append(conferences, note, legend);
   return section;
 }
 

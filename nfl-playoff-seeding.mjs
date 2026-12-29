@@ -44,6 +44,7 @@ function createContext(teams, games, revealedGameIds) {
     }
     teamsByAbbreviation.set(team.abbreviation, {
       ...team,
+      scheduledGames: 0,
       gamesPlayed: 0,
       wins: 0,
       losses: 0,
@@ -55,9 +56,13 @@ function createContext(teams, games, revealedGameIds) {
 
   const schedule = regularSeasonGames(games);
   schedule.forEach((game) => {
-    if (!teamsByAbbreviation.has(game.awayTeam) || !teamsByAbbreviation.has(game.homeTeam)) {
+    const away = teamsByAbbreviation.get(game.awayTeam);
+    const home = teamsByAbbreviation.get(game.homeTeam);
+    if (!away || !home) {
       throw new TypeError(`Regular-season game ${game.id || "(unknown)"} references an unknown team.`);
     }
+    away.scheduledGames += 1;
+    home.scheduledGames += 1;
   });
   const knownGames = schedule.filter((game) => (
     isFinal(game)
@@ -733,6 +738,21 @@ function teamForOutput(team) {
   };
 }
 
+function isRuledOut(team, conferenceTeams) {
+  if (!team.scheduledGames) return false;
+
+  // Count ties as half a win and compare the bounds without rounding.
+  const ceiling = 2 * (team.wins + team.scheduledGames - team.gamesPlayed) + team.ties;
+  const guaranteedAhead = conferenceTeams.filter((rival) => (
+    rival !== team
+    && rival.scheduledGames > 0
+    && (2 * rival.wins + rival.ties) * team.scheduledGames > ceiling * rival.scheduledGames
+  ));
+  // Of seven rivals ahead, at most four can take division-winner spots.
+  return guaranteedAhead.length >= 7
+    && guaranteedAhead.some((rival) => rival.division === team.division);
+}
+
 function outputSeed(entry, seed, berth, provisional) {
   const { team } = entry;
   return {
@@ -864,6 +884,7 @@ export function calculatePlayoffSeeding({
         rank: index + 1,
         seed: index < 7 ? index + 1 : null,
         team: teamForOutput(team),
+        ruledOut: isRuledOut(team, conferenceTeams),
       }));
   });
 

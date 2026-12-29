@@ -69,8 +69,54 @@ test("assigns four division-winner seeds and three wild-card seeds per conferenc
     assert.deepEqual(rankings.slice(0, 7).map(({ seed, team }) => [seed, team.abbreviation]),
       conferenceSeeds.map(({ seed, team }) => [seed, team.abbreviation]));
     assert.ok(rankings.slice(7).every(({ seed }) => seed === null));
+    assert.ok(rankings.every(({ ruledOut }) => ruledOut === false));
   });
   assert.equal(result.provisional, true);
+});
+
+function eliminationSchedule(divisionRival = "AE2") {
+  return [
+    game("target-loss", "AE1", divisionRival, 10, 20),
+    ...["AN1", "AN2", "AS1", "AS2", "AW1"].map((team) => (
+      game(`${team}-win`, team, "NE1", 20, 10)
+    )),
+    game("seventh-tie", "AW3", "NE1", 10, 10),
+  ];
+}
+
+function targetRanking(result) {
+  return result.conferenceRankings.AFC.find(({ team }) => team.abbreviation === "AE1");
+}
+
+test("only marks a team ruled out with a division rival and seven conference rivals guaranteed ahead", () => {
+  const games = eliminationSchedule();
+  const result = seededLeague(games);
+
+  assert.equal(targetRanking(result).ruledOut, true);
+  assert.equal(targetRanking(result).seed, null);
+  assert.ok(result.conferenceRankings.AFC.slice(0, 7).every(({ ruledOut }) => ruledOut === false));
+  assert.equal(targetRanking(seededLeague(games.slice(0, -1))).ruledOut, false);
+  assert.equal(targetRanking(seededLeague(eliminationSchedule("AW2"))).ruledOut, false);
+});
+
+test("does not break equal elimination bounds or use unrevealed and postseason results", () => {
+  const games = eliminationSchedule();
+  const revealed = new Set([...games.map(({ id }) => id), "postseason"]);
+  const postseason = game("postseason", "AE1", "NE1", 20, 10, "POST");
+  assert.equal(targetRanking(seededLeague([...games, postseason], revealed)).ruledOut, true);
+
+  // The target can reach 1/2, exactly matching the seventh rival's floor.
+  const scheduled = { ...game("unknown", "AE1", "NE1", 10, 20), status: "scheduled" };
+  const withUnknown = (unknown) => seededLeague([...games, postseason, unknown], revealed);
+  const baseline = withUnknown(scheduled);
+  const loss = game("unknown", "AE1", "NE1", 10, 20);
+  const win = game("unknown", "AE1", "NE1", 20, 10);
+  assert.equal(targetRanking(baseline).ruledOut, false);
+  assert.deepEqual(withUnknown(loss), baseline);
+  assert.deepEqual(withUnknown(win), baseline);
+  revealed.add("unknown");
+  assert.equal(targetRanking(withUnknown(loss)).ruledOut, true);
+  assert.equal(targetRanking(withUnknown(win)).ruledOut, false);
 });
 
 test("rejects seasons before the 2020 playoff format", () => {
